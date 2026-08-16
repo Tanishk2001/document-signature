@@ -100,4 +100,31 @@ router.post("/refresh", async (req, res) => {
   }
 });
 
+// POST /api/auth/demo-login - one-click demo access, no credentials needed.
+// Finds (or creates, on first hit) a fixed demo user so portfolio visitors
+// can explore the app without registering. Safe to leave on: it never
+// touches real user accounts and the demo user's data is meant to be public.
+router.post("/demo-login", async (req, res) => {
+  try {
+    const DEMO_EMAIL = "demo@docsign.app";
+    let user = await User.findOne({ email: DEMO_EMAIL });
+
+    if (!user) {
+      const hashed = await bcrypt.hash(require("crypto").randomBytes(24).toString("hex"), 10);
+      user = await User.create({ name: "Demo User", email: DEMO_EMAIL, password: hashed });
+    }
+
+    const accessToken = signAccessToken(user);
+    const refreshToken = signRefreshToken(user);
+
+    res.json({
+      user: { id: user._id, name: user.name, email: user.email },
+      accessToken,
+      refreshToken,
+    });
+  } catch (err) {
+    res.status(500).json({ message: "Demo login failed.", error: err.message });
+  }
+});
+
 module.exports = router;

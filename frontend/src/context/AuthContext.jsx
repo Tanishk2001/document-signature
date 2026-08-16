@@ -44,6 +44,21 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // One-click demo access — no credentials needed. Hits a backend endpoint
+  // that finds (or creates, on first use) a fixed demo account.
+  async function loginAsDemo() {
+    setLoading(true);
+    try {
+      const { data } = await api.post("/auth/demo-login");
+      persistSession(data);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.response?.data?.message || "Demo login failed." };
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function logout() {
     localStorage.removeItem("user");
     localStorage.removeItem("accessToken");
@@ -52,7 +67,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, register, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, register, login, loginAsDemo, logout }}>
       {children}
     </AuthContext.Provider>
   );
